@@ -64,7 +64,15 @@
 
   function especificacoes(fam, r) {
     var v = Cad.valores(fam, r);
-    var l = [['Referência', r.ref], ['Produto', fam.nome], ['Medida da ponta', Cad.rotulo(fam, r)], ['Comprimento total', v.L + ' mm'], ['Encaixe', v.ENC]];
+    if (fam.cols) {
+      var n = [['Referência', r.ref], ['Produto', fam.nome], ['Medida', Cad.rotulo(fam, r)]];
+      if (/(^| )L( |$)/.test(fam.cols)) n.push(['Comprimento total', v.L + ' mm']);
+      n.push(['Encaixe', v.ENC]);
+      n = n.concat(Cad.specs(fam, r));
+      n.push(['Peso', (r.peso || '—') + ' kg']);
+      return n;
+    }
+    var l = [['Referência', r.ref], ['Produto', fam.nome], ['Medida', Cad.rotulo(fam, r)], ['Comprimento total', v.L + ' mm'], ['Encaixe', v.ENC]];
     if (r.paraf) l.push(['Parafuso indicado', r.paraf]);
     if (r.dPonta) l.push(['ø da ponta', v.DP + ' mm']);
     if (r.dHaste) l.push(['ø da haste', v.DH + ' mm']);
@@ -88,7 +96,7 @@
 
   async function svgNoPdf(doc, svgText, x, y, w, h) {
     var stage = document.getElementById('pdfStage');
-    stage.innerHTML = svgText;
+    stage.innerHTML = svgText.replace(/\s*→\s*/g, ' &gt; ');
     var el = stage.querySelector('svg');
     el.setAttribute('width', '1123'); el.setAttribute('height', '794');
     await doc.svg(el, { x: x, y: y, width: w, height: h });
@@ -98,6 +106,10 @@
   async function gerar(itens, cli, vend) {
     var jsPDF = global.jspdf.jsPDF;
     var doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    // a fonte padrão do PDF não tem a seta: troca por ">"
+    var textoOrig = doc.text.bind(doc);
+    var limpa = function (t) { return typeof t === 'string' ? t.replace(/\s*→\s*/g, ' > ') : Array.isArray(t) ? t.map(limpa) : t; };
+    doc.text = function (t) { var a = Array.prototype.slice.call(arguments); a[0] = limpa(t); return textoOrig.apply(null, a); };
     var logo = await dataURL('img/logo-feromax.png');
     var total = (itens.length > 1 ? 1 : 0) + itens.length * 2;
     var pag = 0;
@@ -149,7 +161,7 @@
       novaPagina('portrait');
       cabecalho(doc, logo, W, r.ref, (cli.empresa ? 'Para ' + cli.empresa + '  ·  ' : '') + 'Emitida em ' + hoje());
       doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.setTextColor.apply(doc, MUTED);
-      doc.text(fam.nome + '  ·  ' + Cad.rotulo(fam, r) + '  ·  ' + Cad.br(r.L) + ' mm', 14, 43);
+      doc.text(doc.splitTextToSize(fam.nome + '  ·  ' + Cad.rotulo(fam, r) + (r.L != null ? '  ·  ' + Cad.br(r.L) + ' mm' : ''), W - 28)[0], 14, 43);
       // foto
       var foto = await dataURL(fam.foto);
       doc.setFillColor(232, 237, 241); doc.roundedRect(14, 50, 78, 70, 2, 2, 'F');
@@ -160,9 +172,9 @@
       doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor.apply(doc, INK);
       doc.text('Características', 14, y2); y2 += 6;
       doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
-      var bul = ['Fabricado em aço especial para proporcionar maior resistência e durabilidade.'];
-      if (fam.tipoEncaixe === 'C' && !r.tipoEnc || r.tipoEnc === 'C') bul.push('Encaixe tipo C: friso estreito para retenção no anel do adaptador (bits para uso no adaptador).');
-      if (fam.tipoEncaixe === 'E' && !r.tipoEnc || r.tipoEnc === 'E') bul.push('Encaixe tipo E: friso largo para retenção na esfera da parafusadeira (uso direto na parafusadeira).');
+      var bul = fam.bullets ? fam.bullets.slice() : ['Fabricado em aço especial para proporcionar maior resistência e durabilidade.'];
+      if (!fam.bullets && (fam.tipoEncaixe === 'C' && !r.tipoEnc || r.tipoEnc === 'C')) bul.push('Encaixe tipo C: friso estreito para retenção no anel do adaptador (bits para uso no adaptador).');
+      if (!fam.bullets && (fam.tipoEncaixe === 'E' && !r.tipoEnc || r.tipoEnc === 'E')) bul.push('Encaixe tipo E: friso largo para retenção na esfera da parafusadeira (uso direto na parafusadeira).');
       if (fam.durezas) fam.durezas.split(/,\s*/).forEach(function (d) { if (DUREZA[d]) bul.push('Dureza ' + DUREZA[d]); });
       if (fam.obs) bul.push(fam.obs);
       if (fam.perfil === 'phillips' || fam.perfil === 'pozidriv') bul.push('Não use ponta Phillips em parafuso Pozidriv nem o contrário: isso desgasta e quebra a ponta.');

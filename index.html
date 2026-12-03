@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Outfit:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/app.css?v=202612031754">
+<link rel="stylesheet" href="css/app.css?v=202612032040">
 </head>
 <body>
 <header class="topo">
@@ -22,15 +22,16 @@
     </div>
   </div>
 </header>
-<div class="faixa"><div class="faixa-in"><h1>Ponteiras e Bits</h1><p>Catálogo interativo · ficha técnica e desenho CAD</p></div></div>
+<div class="faixa"><div class="faixa-in"><h1 id="titSec">Ponteiras e Bits</h1><p>Catálogo interativo · ficha técnica e desenho CAD</p></div>
+  <nav class="secoes" aria-label="Seções do catálogo"><div class="secoes-in" id="secoes"></div></nav></div>
 <div class="wrap">
   <div class="grid">
     <form class="panel filters" id="filtros" autocomplete="off" onsubmit="return false">
-      <fieldset>
-        <legend>Perfil da ponta</legend>
+      <fieldset id="fsPerfil">
+        <legend id="lgPerfil">Perfil da ponta</legend>
         <div class="perfis" id="perfis"></div>
       </fieldset>
-      <fieldset>
+      <fieldset id="fsTipo">
         <legend>Tipo</legend>
         <div class="seg" id="tipoSeg">
           <input type="radio" name="tipo" id="t-all" value="" checked><label for="t-all">Todos</label>
@@ -61,19 +62,19 @@
         </label>
       </div>
       <div class="row2">
-        <label>Medida da ponta
+        <label>Medida
           <select id="tam"><option value="">Todas</option></select>
         </label>
         <label>Comprimento
           <select id="comp"><option value="">Todos</option></select>
         </label>
       </div>
-      <p class="hint" id="parafHint" hidden>O filtro de parafuso mostra só os itens que têm a faixa de parafuso indicada no catálogo (Phillips, hexalobular e XZN).</p>
+      <p class="hint" id="parafHint" hidden>O filtro de parafuso mostra só os itens que têm a faixa de parafuso indicada no catálogo.</p>
       <button class="btn ghost small" type="button" id="limpar">Limpar filtros</button>
     </form>
 
     <main class="results" id="results" aria-live="polite">
-      <div class="busca"><input type="search" id="q" placeholder="Buscar referência ou medida (ex.: E6281, T20, PH2)" aria-label="Buscar"></div>
+      <div class="busca"><input type="search" id="q" placeholder="Buscar em todo o catálogo (ex.: E6281, T20, 131298, 1/2)" aria-label="Buscar"></div>
       <p id="resumo" class="res-count"></p>
       <div id="lista"></div>
     </main>
@@ -163,11 +164,11 @@
 
 <div id="pdfStage" aria-hidden="true"></div>
 
-<script src="data/pontas.js?v=202612031754"></script>
-<script src="js/cad.js?v=202612031754"></script>
-<script src="lib/jspdf.umd.min.js?v=202612031754" defer></script>
-<script src="lib/svg2pdf.umd.min.js?v=202612031754" defer></script>
-<script src="js/pdf.js?v=202612031754" defer></script>
-<script src="js/app.js?v=202612031754" defer></script>
+<script src="data/pontas.js?v=202612032040"></script>
+<script src="js/cad.js?v=202612032040"></script>
+<script src="lib/jspdf.umd.min.js?v=202612032040" defer></script>
+<script src="lib/svg2pdf.umd.min.js?v=202612032040" defer></script>
+<script src="js/pdf.js?v=202612032040" defer></script>
+<script src="js/app.js?v=202612032040" defer></script>
 </body>
 </html>
