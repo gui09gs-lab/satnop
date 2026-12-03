@@ -5,6 +5,7 @@
   'use strict';
   var HEX_S = { 'sext-1/4': 6.35, 'sext-5/16': 7.94, 'sext-7/16': 11.11, 'sext-5mm': 5, 'sext-3mm': 3 };
   var cache = {};
+  var V = '202612031749';
 
   function br(n, d) {
     if (n == null || n === '' || isNaN(n)) return '—';
@@ -58,7 +59,7 @@
 
   function carregar(path) {
     if (!cache[path]) {
-      cache[path] = fetch(path).then(function (res) {
+      cache[path] = fetch(path + '?v=' + V).then(function (res) {
         if (!res.ok) throw new Error('Não encontrei ' + path);
         return res.text();
       });
