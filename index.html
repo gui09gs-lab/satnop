@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600&family=Outfit:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/app.css?v=202612031749">
+<link rel="stylesheet" href="css/app.css?v=202612031754">
 </head>
 <body>
 <header class="topo">
@@ -26,9 +26,6 @@
 <div class="wrap">
   <div class="grid">
     <form class="panel filters" id="filtros" autocomplete="off" onsubmit="return false">
-      <label>Buscar
-        <input type="search" id="q" placeholder="Referência, medida ou nome (ex.: E628250, T20, PH2)">
-      </label>
       <fieldset>
         <legend>Perfil da ponta</legend>
         <div class="perfis" id="perfis"></div>
@@ -76,6 +73,7 @@
     </form>
 
     <main class="results" id="results" aria-live="polite">
+      <div class="busca"><input type="search" id="q" placeholder="Buscar referência ou medida (ex.: E6281, T20, PH2)" aria-label="Buscar"></div>
       <p id="resumo" class="res-count"></p>
       <div id="lista"></div>
     </main>
@@ -165,11 +163,11 @@
 
 <div id="pdfStage" aria-hidden="true"></div>
 
-<script src="data/pontas.js?v=202612031749"></script>
-<script src="js/cad.js?v=202612031749"></script>
-<script src="lib/jspdf.umd.min.js?v=202612031749" defer></script>
-<script src="lib/svg2pdf.umd.min.js?v=202612031749" defer></script>
-<script src="js/pdf.js?v=202612031749" defer></script>
-<script src="js/app.js?v=202612031749" defer></script>
+<script src="data/pontas.js?v=202612031754"></script>
+<script src="js/cad.js?v=202612031754"></script>
+<script src="lib/jspdf.umd.min.js?v=202612031754" defer></script>
+<script src="lib/svg2pdf.umd.min.js?v=202612031754" defer></script>
+<script src="js/pdf.js?v=202612031754" defer></script>
+<script src="js/app.js?v=202612031754" defer></script>
 </body>
 </html>

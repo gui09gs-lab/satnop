@@ -173,49 +173,110 @@
     return out.join('');
   }
 
-  function cartao(f, rows) {
-    var LIM = 10, aberta = abertas[f.id];
-    var cols = colunas(f);
-    var trs = rows.slice(0, aberta ? rows.length : LIM).map(function (r) {
-      var on = sel.indexOf(r.ref) >= 0;
-      return '<tr data-ref="' + esc(r.ref) + '"><td class="ref">' + esc(r.ref) + (r.conferir ? '<span class="warnmark" title="' + esc(r.conferir) + '">!</span>' : '') + '</td>' +
-        cols.map(function (c) { return '<td>' + esc(c[1](r)) + '</td>'; }).join('') +
-        '<td class="act"><button type="button" class="add' + (on ? ' on' : '') + '" data-add="' + esc(r.ref) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remover da seleção' : 'Adicionar à seleção') + '" title="' + (on ? 'Na seleção' : 'Adicionar à seleção') + '">' + (on ? '✓' : '+') + '</button></td></tr>';
+  /* agrupa as referências que só mudam no comprimento (ex.: E6281… = PH1 em 50, 75, 89, 100 mm) */
+  function chaveGrupo(r) {
+    return [r.tam, r.pol, r.tipoEnc, r.rosca, r.dEncaixe, r.ponta, r.dHaste, r.larg, r.esp, r.dGuia].join('|');
+  }
+  function agrupar(rows) {
+    var gs = [], idx = {};
+    rows.forEach(function (r) {
+      var k = chaveGrupo(r);
+      if (!(k in idx)) { idx[k] = gs.length; gs.push({ key: k, rows: [] }); }
+      gs[idx[k]].rows.push(r);
+    });
+    gs.forEach(function (g) {
+      g.rows.sort(function (x, y) { return x.L - y.L; });
+      if (g.rows.length === 1) { g.base = g.rows[0].ref; g.parcial = false; return; }
+      var p = g.rows[0].ref;
+      g.rows.forEach(function (r) { while (r.ref.indexOf(p) !== 0) p = p.slice(0, -1); });
+      g.base = p.replace(/[\s]+$/, ''); g.parcial = true;
+    });
+    return gs;
+  }
+  var grupoAberto = {}, escolha = {};
+
+  function painelEscolha(f, g, ncol) {
+    var id = f.id + '§' + g.key;
+    var ref = escolha[id] || (g.rows.length === 1 ? g.rows[0].ref : null);
+    var chips = g.rows.map(function (r) {
+      return '<button type="button" class="len' + (r.ref === ref ? ' on' : '') + '" data-pick="' + esc(r.ref) + '" data-g="' + esc(id) + '">' + Cad.br(r.L) + ' mm</button>';
     }).join('');
-    return '<article class="fam"><div class="fam-head"><div><h2>' + esc(f.nome) + '</h2><div class="badges">' + badges(f) + '</div></div>' +
+    var res = '';
+    if (ref) {
+      var r = porRef[ref].row, on = sel.indexOf(ref) >= 0;
+      res = '<div class="escolhido"><div><div class="esc-ref">' + esc(ref) + (r.conferir ? '<span class="warnmark" title="' + esc(r.conferir) + '">!</span>' : '') + '</div>' +
+        '<div class="esc-info">' + esc(Cad.rotulo(f, r)) + ' · ' + Cad.br(r.L) + ' mm' + (r.paraf ? ' · parafuso ' + esc(r.paraf) : '') + ' · ' + esc(r.peso || '—') + ' kg</div></div>' +
+        '<div class="esc-acts"><button type="button" class="btn small" data-open="' + esc(ref) + '">Ver ficha e desenho</button>' +
+        '<button type="button" class="btn small ghost" data-addbtn="' + esc(ref) + '">' + (on ? '✓ Na seleção' : '+ Adicionar à seleção') + '</button>' +
+        '<button type="button" class="btn small ghost" data-pdf="' + esc(ref) + '">PDF</button></div></div>';
+    } else {
+      res = '<p class="hint">Toque no comprimento para ver a referência.</p>';
+    }
+    return '<tr class="exp"><td colspan="' + ncol + '"><div class="painel"><div class="lbl">Escolha o comprimento</div><div class="lens">' + chips + '</div>' + res + '</div></td></tr>';
+  }
+
+  function cartao(f, rows) {
+    var LIM = 12, aberta = abertas[f.id];
+    var cols = colunas(f);
+    var gs = agrupar(rows);
+    var ncol = cols.length + 3;
+    var trs = gs.slice(0, aberta ? gs.length : LIM).map(function (g) {
+      var r0 = g.rows[0], id = f.id + '§' + g.key, open = grupoAberto[f.id] === g.key;
+      var nSel = g.rows.filter(function (r) { return sel.indexOf(r.ref) >= 0; }).length;
+      var tr = '<tr class="grp' + (open ? ' open' : '') + '" data-grp="' + esc(g.key) + '" data-fam="' + f.id + '" aria-expanded="' + open + '">' +
+        '<td class="ref">' + esc(g.base) + (g.parcial ? '<span class="dots">…</span>' : '') + '</td>' +
+        cols.map(function (c) { return '<td>' + esc(c[1](r0)) + '</td>'; }).join('') +
+        '<td class="lens-mini">' + g.rows.map(function (r) { return Cad.br(r.L); }).join(' · ') + '</td>' +
+        '<td class="act">' + (nSel ? '<span class="nsel">' + nSel + '</span>' : '') + '<span class="chev" aria-hidden="true">▾</span></td></tr>';
+      return tr + (open ? painelEscolha(f, g, ncol) : '');
+    }).join('');
+    return '<article class="fam" id="fam-' + f.id + '"><div class="fam-head"><div><h2>' + esc(f.nome) + '</h2><div class="badges">' + badges(f) + '</div></div>' +
       '<span class="pag">Catálogo pág. ' + String(f.pag).padStart(2, '0') + '</span></div>' +
       '<div class="fam-body"><ul class="feat">' + caracteristicas(f).map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' +
       '<div class="foto"><img src="' + f.foto + '" alt="' + esc(f.nome) + '" loading="lazy"><span class="faixa-med">' + esc(faixaMedidas(f)) + '</span></div></div>' +
-      '<div class="tbl"><table><thead><tr><th>Referência</th>' + cols.map(function (c) { return '<th>' + c[0] + '</th>'; }).join('') + '<th></th></tr></thead><tbody>' + trs + '</tbody></table></div>' +
-      (rows.length > LIM ? '<button type="button" class="more" data-more="' + f.id + '">' + (aberta ? 'Mostrar menos' : 'Ver todas as ' + rows.length + ' referências') + '</button>' : '') +
+      '<div class="tbl"><table><thead><tr><th>Referência</th>' + cols.map(function (c) { return '<th>' + c[0] + '</th>'; }).join('') + '<th>Comprimentos (mm)</th><th></th></tr></thead><tbody>' + trs + '</tbody></table></div>' +
+      (gs.length > LIM ? '<button type="button" class="more" data-more="' + f.id + '">' + (aberta ? 'Mostrar menos' : 'Ver todas as ' + gs.length + ' medidas') + '</button>' : '') +
       '</article>';
   }
 
   function colunas(f) {
-    var br = Cad.br, c = [['Medida', function (r) { return Cad.rotulo(f, r).replace(/^Allen |^Fenda |^XZN /, ''); }], ['L mm', function (r) { return br(r.L); }]];
+    var br = Cad.br, c = [['Medida', function (r) { return Cad.rotulo(f, r).replace(/^Allen |^Fenda |^XZN /, ''); }]];
     if (f.rows.some(function (r) { return r.paraf; })) c.push(['Parafuso', function (r) { return r.paraf || '—'; }]);
     if (f.rows.some(function (r) { return r.dPonta; })) c.push(['ø ponta', function (r) { return br(r.dPonta, 2); }]);
     if (f.rows.some(function (r) { return r.dHaste; })) c.push(['ø haste', function (r) { return br(r.dHaste, 1); }]);
     if (f.rows.some(function (r) { return r.dEncaixe; })) c.push(['ø encaixe', function (r) { return br(r.dEncaixe, 1); }]);
     if (f.rows.some(function (r) { return r.pol; })) c.push(['Encaixe', function (r) { return r.pol + (r.tipoEnc ? ' ' + r.tipoEnc : ''); }]);
     if (f.rows.some(function (r) { return r.rosca; })) c.push(['Rosca', function (r) { return r.rosca; }]);
-    c.push(['Peso kg', function (r) { return r.peso || '—'; }]);
     return c;
   }
 
+  function redesenhar(famId) {
+    var it = FAM.filter(function (f) { return f.id === famId; })[0];
+    var el = document.getElementById('fam-' + famId);
+    if (!el) return;
+    var rows = filtrar().filter(function (x) { return x.fam.id === famId; }).map(function (x) { return x.row; });
+    var tmp = document.createElement('div'); tmp.innerHTML = cartao(it, rows);
+    el.replaceWith(tmp.firstChild);
+  }
+
   $('#lista').addEventListener('click', function (e) {
-    var add = e.target.closest('[data-add]');
-    if (add) { alternar(add.dataset.add); return; }
-    var more = e.target.closest('[data-more]');
-    if (more) { abertas[more.dataset.more] = !abertas[more.dataset.more]; atualizar(); return; }
-    var tr = e.target.closest('tr[data-ref]');
-    if (tr) abrir(tr.dataset.ref);
+    var t;
+    if ((t = e.target.closest('[data-pick]'))) { escolha[t.dataset.g] = t.dataset.pick; redesenhar(t.dataset.g.split('§')[0]); return; }
+    if ((t = e.target.closest('[data-open]'))) { abrir(t.dataset.open); return; }
+    if ((t = e.target.closest('[data-addbtn]'))) { alternar(t.dataset.addbtn); redesenhar(porRef[t.dataset.addbtn].fam.id); return; }
+    if ((t = e.target.closest('[data-pdf]'))) { (async function (b) { var f = await fazerPdf([porRef[b.dataset.pdf]], b); if (f) baixar(f); })(t); return; }
+    if ((t = e.target.closest('[data-more]'))) { abertas[t.dataset.more] = !abertas[t.dataset.more]; atualizar(); return; }
+    if ((t = e.target.closest('tr.grp'))) {
+      var fam = t.dataset.fam, k = t.dataset.grp;
+      grupoAberto[fam] = grupoAberto[fam] === k ? null : k;
+      redesenhar(fam);
+    }
   });
 
   ['#q', '#enc', '#tam', '#comp', '#paraf'].forEach(function (s) { $(s).addEventListener('input', atualizar); });
   document.querySelectorAll('input[name=tipo]').forEach(function (r) { r.addEventListener('change', atualizar); });
   $('#limpar').addEventListener('click', function () {
-    $('#filtros').reset(); perfilSel = '';
+    $('#filtros').reset(); $('#q').value = ''; perfilSel = '';
     perfisEl.querySelectorAll('.perfil').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
     atualizar();
   });
