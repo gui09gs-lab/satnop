@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Catálogo Interativo de Pontas · Grupo Feromax</title>
+<meta name="description" content="Catálogo interativo de pontas, bits e ponteiras do Grupo Feromax, com desenho técnico e ficha em PDF.">
+<meta name="theme-color" content="#0057FF">
+<link rel="icon" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <img class="logo" src="img/logo-feromax.png" alt="Grupo Feromax" width="150" height="26">
+      <div>
+        <div class="eyebrow">Catálogo interativo</div>
+        <h1>Pontas, Bits e Ponteiras</h1>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn ghost" id="btnFiltros" type="button" aria-expanded="false" aria-controls="filtros">Filtros</button>
+      <button class="btn" id="btnSel" type="button" aria-controls="sheet">Seleção <span class="count" id="selCount">0</span></button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <form class="panel filters" id="filtros" autocomplete="off" onsubmit="return false">
+      <label>Buscar
+        <input type="search" id="q" placeholder="Referência, medida ou nome (ex.: E628250, T20, PH2)">
+      </label>
+      <fieldset>
+        <legend>Perfil da ponta</legend>
+        <div class="perfis" id="perfis"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Tipo</legend>
+        <div class="seg" id="tipoSeg">
+          <input type="radio" name="tipo" id="t-all" value="" checked><label for="t-all">Todos</label>
+          <input type="radio" name="tipo" id="t-bit" value="bit"><label for="t-bit">Bits</label>
+          <input type="radio" name="tipo" id="t-pont" value="ponteira"><label for="t-pont">Ponteiras</label>
+          <input type="radio" name="tipo" id="t-sup" value="suporte"><label for="t-sup">Suportes</label>
+        </div>
+      </fieldset>
+      <div class="row2">
+        <label>Encaixe
+          <select id="enc">
+            <option value="">Todos</option>
+            <option value="sext-1/4">Sextavado 1/4"</option>
+            <option value="sext-5/16">Sextavado 5/16"</option>
+            <option value="sext-7/16">Sextavado 7/16"</option>
+            <option value="sext-5mm">Sextavado 5 mm</option>
+            <option value="sext-3mm">Sextavado 3 mm</option>
+            <option value="hios">Hios</option>
+            <option value="automatico">Automático</option>
+            <option value="rosca">Rosca</option>
+            <option value="quadrado-8mm">Quadrado 8 mm</option>
+          </select>
+        </label>
+        <label>Parafuso do cliente
+          <select id="paraf">
+            <option value="">Qualquer</option>
+          </select>
+        </label>
+      </div>
+      <div class="row2">
+        <label>Medida da ponta
+          <select id="tam"><option value="">Todas</option></select>
+        </label>
+        <label>Comprimento
+          <select id="comp"><option value="">Todos</option></select>
+        </label>
+      </div>
+      <p class="hint" id="parafHint" hidden>O filtro de parafuso mostra só os itens que têm a faixa de parafuso indicada no catálogo (Phillips, hexalobular e XZN).</p>
+      <button class="btn ghost small" type="button" id="limpar">Limpar filtros</button>
+    </form>
+
+    <main class="results" id="results" aria-live="polite">
+      <div class="res-head">
+        <p id="resumo" class="res-count"></p>
+      </div>
+      <div id="lista"></div>
+    </main>
+  </div>
+
+  <footer class="foot">
+    Dados do Catálogo de Produtos Feromax 2023 (seção Ponteiras e Bits e Suporte para Bits). Desenhos ilustrativos, fora de escala.
+  </footer>
+</div>
+
+<!-- Detalhe do item -->
+<dialog id="det" class="modal" aria-labelledby="detTitle">
+  <div class="modal-in">
+    <div class="modal-head">
+      <div>
+        <div class="eyebrow" id="detFam"></div>
+        <h2 id="detTitle"></h2>
+      </div>
+      <button class="icon-btn" type="button" data-close aria-label="Fechar">✕</button>
+    </div>
+    <div class="det-body">
+      <div class="det-top">
+        <div class="stage"><img id="detImg" alt=""></div>
+        <dl class="params" id="detSpecs"></dl>
+      </div>
+      <div class="drawing" id="detDraw"></div>
+      <div id="detNotes" class="notes"></div>
+      <div class="det-rows">
+        <h3 class="sec-title">Outras medidas desta família</h3>
+        <div class="chips" id="detIrmaos"></div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" type="button" id="detAdd">Adicionar à seleção</button>
+      <button class="btn ghost" type="button" id="detPdf">Ficha em PDF</button>
+      <button class="btn ghost" type="button" id="detDxf">Baixar DXF (CAD)</button>
+      <button class="btn ghost" type="button" id="detShare" hidden>Compartilhar</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Seleção -->
+<dialog id="sheet" class="modal sheet" aria-labelledby="sheetTitle">
+  <div class="modal-in">
+    <div class="modal-head">
+      <div>
+        <div class="eyebrow">Ficha técnica para o cliente</div>
+        <h2 id="sheetTitle">Seleção</h2>
+      </div>
+      <button class="icon-btn" type="button" data-close aria-label="Fechar">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div id="selList"></div>
+      <details class="dados" id="dadosCli" open>
+        <summary>Cliente</summary>
+        <div class="row2">
+          <label>Empresa / cliente<input id="cliEmpresa" placeholder="Ex.: Unilumim do Brasil"></label>
+          <label>Aos cuidados de<input id="cliContato" placeholder="Nome do contato"></label>
+        </div>
+        <label>Observações<textarea id="cliObs" rows="2" placeholder="Aplicação, parafuso, máquina…"></textarea></label>
+      </details>
+      <details class="dados" id="dadosVend">
+        <summary>Seus dados no rodapé</summary>
+        <div class="row2">
+          <label>Nome<input id="vNome"></label>
+          <label>Empresa<input id="vEmp"></label>
+          <label>E-mail<input id="vEmail" type="email"></label>
+          <label>WhatsApp<input id="vZap" inputmode="tel"></label>
+        </div>
+      </details>
+      <p class="status" id="selStatus" role="status"></p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" type="button" id="selPdf">Gerar PDF</button>
+      <button class="btn ghost" type="button" id="selShare" hidden>Compartilhar PDF</button>
+      <button class="btn ghost" type="button" id="selLink">Copiar link</button>
+      <button class="btn ghost danger" type="button" id="selClear">Limpar</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="pdfStage" aria-hidden="true"></div>
+
+<script src="data/pontas.js"></script>
+<script src="js/cad.js"></script>
+<script src="lib/jspdf.umd.min.js" defer></script>
+<script src="lib/svg2pdf.umd.min.js" defer></script>
+<script src="js/pdf.js" defer></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>
