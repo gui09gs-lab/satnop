@@ -39,13 +39,13 @@
       var n = p === 'pentalobular' ? 5 : 6, d = '';
       for (var i = 0; i <= 72; i++) { var a = i / 72 * Math.PI * 2, r = 10 * (1 - 0.26 * (0.5 - 0.5 * Math.cos(n * a))); d += (i ? 'L' : 'M') + (r * Math.cos(a)).toFixed(2) + ' ' + (r * Math.sin(a)).toFixed(2); }
       s += '<path d="' + d + 'Z" fill="' + c + '"/>';
-      if (p !== 'hexalobular') s += '<circle r="2.6" fill="var(--sunk)"/>';
+      if (p !== 'hexalobular') s += '<circle r="2.6" fill="var(--azul)"/>';
     } else if (p === 'allen') s += '<path d="M10 0L5 8.66L-5 8.66L-10 0L-5 -8.66L5 -8.66Z" fill="' + c + '"/>';
     else if (p === 'fenda') s += '<circle r="10" fill="none" stroke="' + c + '" stroke-width="1.6"/><rect x="-8" y="-1.8" width="16" height="3.6" fill="' + c + '"/>';
     else if (p === 'torqset') s += '<circle r="10" fill="none" stroke="' + c + '" stroke-width="1.6"/><path d="M0 -1h8v3h-8zM1 0v8h-3v-8zM0 1h-8v-3h8zM-1 0v-8h3v8z" fill="' + c + '"/>';
     else if (p === 'triwing') s += '<circle r="10" fill="none" stroke="' + c + '" stroke-width="1.6"/><path d="M0 0L-2 -2.5L0 -9L2 -2.5ZM0 0L3.2 -0.5L7.8 4.5L1.2 3.2ZM0 0L-1.2 3.2L-7.8 4.5L-3.2 -0.5Z" fill="' + c + '"/>';
     else if (p === 'xzn') { var e = ''; for (var j = 0; j < 24; j++) { var b = j * Math.PI / 12, rr = j % 2 ? 7.8 : 10; e += (j ? 'L' : 'M') + (rr * Math.cos(b)).toFixed(2) + ' ' + (rr * Math.sin(b)).toFixed(2); } s += '<path d="' + e + 'Z" fill="' + c + '"/>'; }
-    else if (p === 'suporte') s += '<circle r="10" fill="' + c + '"/><path d="M5 0L2.5 4.33L-2.5 4.33L-5 0L-2.5 -4.33L2.5 -4.33Z" fill="var(--sunk)"/>';
+    else if (p === 'suporte') s += '<circle r="10" fill="' + c + '"/><path d="M5 0L2.5 4.33L-2.5 4.33L-5 0L-2.5 -4.33L2.5 -4.33Z" fill="var(--azul)"/>';
     return s + '</svg>';
   }
   var perfilSel = '';
@@ -54,7 +54,7 @@
     var n = ITENS.filter(function (it) { return p[2].indexOf(it.fam.perfil) >= 0; }).length;
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'perfil'; b.setAttribute('aria-pressed', 'false'); b.dataset.p = p[0];
-    b.innerHTML = icone(p[0]) + '<span>' + p[1] + '</span><small>' + n + '</small>';
+    b.innerHTML = '<span class="ico">' + icone(p[0]) + '</span><span>' + p[1] + '</span><small>' + n + '</small>';
     b.addEventListener('click', function () {
       perfilSel = perfilSel === p[0] ? '' : p[0];
       perfisEl.querySelectorAll('.perfil').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.p === perfilSel)); });
@@ -141,24 +141,54 @@
     $('#lista').innerHTML = html || '<div class="empty">Nenhuma ponta com esses filtros. Tente limpar algum filtro.</div>';
   }
 
+  var ENC_BADGE = { 'sext-1/4': '1/4"', 'sext-5/16': '5/16"', 'sext-7/16': '7/16"', 'sext-5mm': '5 MM', 'sext-3mm': '3 MM', 'hios': 'HIOS', 'automatico': 'AUTO', 'rosca': 'ROSCA', 'quadrado-8mm': '8 MM' };
+  function perfilBase(p) { return p === 'allen-abaulado' ? 'allen' : p === 'combinada' ? 'phillips' : p; }
+  function lista(arr) { return arr.length > 1 ? arr.slice(0, -1).join(', ') + ' e ' + arr[arr.length - 1] : arr[0]; }
+  function caracteristicas(f) {
+    var Ls = []; f.rows.forEach(function (r) { if (Ls.indexOf(r.L) < 0) Ls.push(r.L); });
+    Ls.sort(function (a, b) { return a - b; });
+    var b = ['Fabricado em aço especial para proporcionar maior resistência e durabilidade.',
+      (Ls.length > 1 ? 'Comprimentos: ' : 'Comprimento: ') + lista(Ls.map(function (l) { return Cad.br(l) + ' mm'; })) + '.',
+      'Encaixe ' + f.encaixeTxt.charAt(0).toLowerCase() + f.encaixeTxt.slice(1) + '.'];
+    if (f.durezas) b.push('Disponível na dureza ' + lista(f.durezas.split(/,\s*/).map(function (d) { return '“' + d + '”'; })) + '.');
+    if (f.normas) b.push(f.normas + '.');
+    if (f.tipoEncaixe === 'C' || f.tipoEncaixe === 'E') b.push('Encaixe tipo ' + f.tipoEncaixe + '.');
+    if (f.tipoEncaixe === 'C e E') b.push('Encaixe tipo C e E.');
+    if (f.obs) b.push(f.obs);
+    return b;
+  }
+  function faixaMedidas(f) {
+    var t = []; f.rows.forEach(function (r) { var x = Cad.rotulo(f, r).replace(/^Allen |^Fenda |^XZN /, ''); if (t.indexOf(x) < 0) t.push(x); });
+    if (f.perfil === 'fenda') { var ws = f.rows.map(function (r) { return r.larg; }); return Cad.br(Math.min.apply(null, ws)) + ' – ' + Cad.br(Math.max.apply(null, ws)) + ' mm'; }
+    if (f.perfil === 'suporte') return '1/4"';
+    t.sort(natural);
+    return t.length > 1 ? t[0] + ' – ' + t[t.length - 1] : t[0];
+  }
+  function badges(f) {
+    var out = [], encs = [];
+    f.rows.forEach(function (r) { var e = r.pol === '5/16"' ? 'sext-5/16' : f.encaixe; if (encs.indexOf(e) < 0) encs.push(e); });
+    encs.forEach(function (e) { out.push('<span class="badge' + (e.indexOf('sext') === 0 ? ' hex' : '') + '">' + ENC_BADGE[e] + '</span>'); });
+    out.push('<span class="badge" title="Perfil">' + icone(perfilBase(f.perfil)) + '</span>');
+    if (f.perfil === 'combinada') out.push('<span class="badge">' + icone('fenda') + '</span>');
+    return out.join('');
+  }
+
   function cartao(f, rows) {
-    var LIM = 8, aberta = abertas[f.id];
+    var LIM = 10, aberta = abertas[f.id];
     var cols = colunas(f);
     var trs = rows.slice(0, aberta ? rows.length : LIM).map(function (r) {
       var on = sel.indexOf(r.ref) >= 0;
       return '<tr data-ref="' + esc(r.ref) + '"><td class="ref">' + esc(r.ref) + (r.conferir ? '<span class="warnmark" title="' + esc(r.conferir) + '">!</span>' : '') + '</td>' +
         cols.map(function (c) { return '<td>' + esc(c[1](r)) + '</td>'; }).join('') +
-        '<td class="act"><button type="button" class="add' + (on ? ' on' : '') + '" data-add="' + esc(r.ref) + '" aria-pressed="' + on + '">' + (on ? '✓ Na seleção' : '+ Selecionar') + '</button></td></tr>';
+        '<td class="act"><button type="button" class="add' + (on ? ' on' : '') + '" data-add="' + esc(r.ref) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Remover da seleção' : 'Adicionar à seleção') + '" title="' + (on ? 'Na seleção' : 'Adicionar à seleção') + '">' + (on ? '✓' : '+') + '</button></td></tr>';
     }).join('');
-    var tags = ['<span class="tag acc">' + (f.tipo === 'bit' ? 'Bit' : f.tipo === 'suporte' ? 'Suporte' : 'Ponteira') + '</span>',
-      '<span class="tag">' + esc(f.encaixeTxt) + '</span>'];
-    if (f.tipoEncaixe === 'C' || f.tipoEncaixe === 'E') tags.push('<span class="tag">Tipo ' + f.tipoEncaixe + '</span>');
-    if (f.durezas) tags.push('<span class="tag">Dureza ' + esc(f.durezas) + '</span>');
-    return '<article class="fam"><div class="ph"><img src="' + f.foto + '" alt="' + esc(f.nome) + '" loading="lazy"></div><div class="bd">' +
-      '<h2>' + esc(f.nome) + '</h2><div class="tags">' + tags.join('') + '</div>' +
+    return '<article class="fam"><div class="fam-head"><div><h2>' + esc(f.nome) + '</h2><div class="badges">' + badges(f) + '</div></div>' +
+      '<span class="pag">Catálogo pág. ' + String(f.pag).padStart(2, '0') + '</span></div>' +
+      '<div class="fam-body"><ul class="feat">' + caracteristicas(f).map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' +
+      '<div class="foto"><img src="' + f.foto + '" alt="' + esc(f.nome) + '" loading="lazy"><span class="faixa-med">' + esc(faixaMedidas(f)) + '</span></div></div>' +
       '<div class="tbl"><table><thead><tr><th>Referência</th>' + cols.map(function (c) { return '<th>' + c[0] + '</th>'; }).join('') + '<th></th></tr></thead><tbody>' + trs + '</tbody></table></div>' +
-      (rows.length > LIM ? '<button type="button" class="more" data-more="' + f.id + '">' + (aberta ? 'Mostrar menos' : 'Ver todas as ' + rows.length + ' medidas') + '</button>' : '') +
-      '</div></article>';
+      (rows.length > LIM ? '<button type="button" class="more" data-more="' + f.id + '">' + (aberta ? 'Mostrar menos' : 'Ver todas as ' + rows.length + ' referências') + '</button>' : '') +
+      '</article>';
   }
 
   function colunas(f) {
@@ -203,7 +233,7 @@
     contar();
     document.querySelectorAll('[data-add="' + CSS.escape(ref) + '"]').forEach(function (b) {
       var on = sel.indexOf(ref) >= 0;
-      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '✓ Na seleção' : '+ Selecionar';
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '✓' : '+'; b.title = on ? 'Na seleção' : 'Adicionar à seleção';
     });
     if (det.open && atualRef === ref) botaoDet();
     if (sheet.open) listaSel();
@@ -214,7 +244,7 @@
   $('#btnSel').addEventListener('click', function () { listaSel(); sheet.showModal(); });
   function listaSel() {
     var el = $('#selList');
-    if (!sel.length) { el.innerHTML = '<div class="sel-empty">Nenhuma ponta selecionada. Use “+ Selecionar” na lista ou no detalhe da ponta.</div>'; }
+    if (!sel.length) { el.innerHTML = '<div class="sel-empty">Nenhuma ponta selecionada. Use o botão + na lista ou no detalhe da ponta.</div>'; }
     else el.innerHTML = sel.map(function (ref) {
       var it = porRef[ref], f = it.fam, r = it.row;
       return '<div class="sel-item"><img src="' + f.foto + '" alt=""><div><b>' + esc(ref) + '</b><small>' + esc(f.nome) + ' · ' + esc(Cad.rotulo(f, r)) + ' · ' + Cad.br(r.L) + ' mm</small></div>' +
@@ -287,7 +317,7 @@
     var it = porRef[ref], f = it.fam, r = it.row;
     atualRef = ref;
     $('#detFam').textContent = f.nome;
-    $('#detTitle').textContent = r.ref + ' · ' + Cad.rotulo(f, r) + ' · ' + Cad.br(r.L) + ' mm';
+    $('#detTitle').textContent = r.ref + '  ·  ' + Cad.rotulo(f, r) + '  ·  ' + Cad.br(r.L) + ' mm';
     $('#detImg').src = f.foto; $('#detImg').alt = f.nome;
     var v = Cad.valores(f, r);
     var specs = [['Referência', r.ref], ['Medida', Cad.rotulo(f, r)], ['Comprimento', v.L + ' mm'], ['Encaixe', v.ENC]];
@@ -298,10 +328,11 @@
     if (r.ponta && f.encaixe === 'hios') specs.push(['Ponta', r.ponta + ' mm']);
     if (r.dExt) specs.push(['ø externo', v.DX + ' mm']);
     if (r.dGuia) specs.push(['ø guia D2', v.DG + ' mm']);
-    if (f.durezas) specs.push(['Durezas', f.durezas]);
+    if (f.durezas) specs.push(['Durezas disponíveis', f.durezas]);
     if (f.normas) specs.push(['Normas', f.normas]);
-    specs.push(['Peso', (r.peso || '—') + ' kg'], ['Catálogo', 'pág. ' + String(f.pag).padStart(2, '0')]);
-    $('#detSpecs').innerHTML = specs.map(function (s) { return '<dt>' + esc(s[0]) + '</dt><dd>' + esc(s[1]) + '</dd>'; }).join('');
+    specs.push(['Peso', (r.peso || '—') + ' kg']);
+    $('#detSpecs').innerHTML = '<tbody>' + specs.map(function (s) { return '<tr><th>' + esc(s[0]) + '</th><td>' + esc(s[1]) + '</td></tr>'; }).join('') + '</tbody>';
+    $('#detFeat').innerHTML = caracteristicas(f).filter(function (b, i) { return i !== 1; }).map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('');
     var notes = [];
     if (f.obs) notes.push('<p>' + esc(f.obs) + '</p>');
     if (r.conferir) notes.push('<p class="note-warn"><b>Referência a conferir:</b> ' + esc(r.conferir) + '</p>');
